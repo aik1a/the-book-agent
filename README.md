@@ -1,5 +1,34 @@
 # The Book Agent
 
+## Instalar como skill de Codex
+
+El repositorio completo es una skill autónoma. Con Git y Python 3.12 disponibles, ejecuta en macOS o Linux
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/aik1a/the-book-agent.git "$HOME/.agents/skills/the-book-agent"
+```
+
+Abre una sesión nueva de Codex y escribe **$the-book-agent busca El mapa del viento**.
+Después prueba **Muéstrame la segunda** y **Genera esa edición en EPUB**.
+Para actualizar, ejecuta `git -C "$HOME/.agents/skills/the-book-agent" pull --ff-only`.
+
+Otros agentes compatibles pueden cargar [SKILL.md](SKILL.md) desde la raíz del clon. Conserva los archivos Python junto a él. La instalación local no conecta automáticamente ChatGPT en el iPhone.
+
+### Interfaz para agentes
+
+Desde el clon, cada comando devuelve JSON por la salida estándar.
+
+```sh
+python3 book.py search -- "Luz Bruma"
+python3 book.py show 2023
+python3 book.py export 2023 --output-dir .
+```
+
+El año identifica cada muestra en este catálogo fijo. Cada exportación inicia una simulación independiente. El identificador público no concede acceso a contenido privado. La copia local permanece en disco.
+
+## Demo interactiva
+
 Primera prueba local del recorrido de selección de una edición. Python 3.12, sin dependencias, cuentas ni conexión al catálogo.
 
 ```sh
