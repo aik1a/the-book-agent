@@ -1,5 +1,15 @@
 # The Book Agent
 
+The Book Agent permite buscar ediciones, comparar sus fichas y generar un EPUB de prueba desde un agente compatible. La instalación local funciona sin cuentas. Los modos de red solo consultan metadatos de catálogos autorizados que cumplan el [contrato de catálogo](#contrato-de-catálogo).
+
+| Opción | Para quién | Disponibilidad |
+|---|---|---|
+| [Instalar la skill](#instalar-como-skill-de-codex) | Usuarios de Codex y agentes compatibles | Disponible con Git y Python 3.12 |
+| Deploy with Vercel | Quien prefiera configurar su propia instancia desde el navegador | [Propuesta](#despliegue-previsto-en-vercel) |
+| Docker | Quien administre su propio servidor | Previsto para v0.2.0 |
+
+[Distribución autogestionada](#distribución-autogestionada) · [Privacidad](#privacidad-y-seguridad) · [Hoja de ruta](#hoja-de-ruta) · [Licencia](#licencia)
+
 ## Instalar como skill de Codex
 
 El repositorio completo es una skill autónoma. Con Git y Python 3.12 disponibles, ejecuta en macOS o Linux
@@ -83,3 +93,101 @@ Cada operación solicita únicamente `/catalog.json` (HTTP 200, UTF-8, máximo 6
 ```
 
 Sin redirecciones, cookies, autenticación, reintentos ni cambio automático de ruta. Solo se admite este esquema de metadatos. No se procesan páginas HTML ni se descargan libros externos. La prueba de integración usa curl y un servidor SOCKS simulado de bucle local, sin contactar la red Tor.
+
+## Distribución autogestionada
+
+El modelo propuesto es **BYOC** (*Bring Your Own Credentials*). Aikia mantiene el código y publica actualizaciones. Cada persona controla su instalación, los permisos de acceso, las cuentas que utiliza y los posibles costes. La instalación local puede funcionar sin Vercel.
+
+```mermaid
+flowchart TD
+    R[Repositorio público de Aikia] -->|Código| A[Instalación de Ana]
+    R -->|Código| B[Instalación de Bruno]
+    A --> VA[Proyecto Vercel de Ana]
+    B --> VB[Proyecto Vercel de Bruno]
+    VA --> SA[Secretos de Ana]
+    VB --> SB[Secretos de Bruno]
+```
+
+### Despliegue previsto en Vercel
+
+El botón **Deploy with Vercel** se añadirá cuando exista una API autenticada y se haya probado el despliegue. El recorrido previsto es el siguiente.
+
+1. Abrir el botón desde una versión revisada del repositorio.
+2. Autorizar Vercel en el espacio propio y revisar permisos, cuotas y costes antes de crear el proyecto.
+3. Empezar en modo `mock`. Configurar las variables en el proyecto personal.
+4. Conectar el agente al servicio de esa instalación mediante un cliente compatible y verificar la identidad del solicitante.
+5. Buscar *El mapa del viento*, elegir la segunda edición y comprobar que otra identidad no pueda obtener la copia.
+
+Vercel Sandbox y Tor en la nube siguen pendientes de validación. El objetivo es operar dentro de las cuotas gratuitas, sin activar planes de pago automáticamente.
+
+### Configuración por instalación
+
+El programa actual lee `BOOK_MODE`, `BOOK_HTTPS_HOST` y `BOOK_ONION_HOST` del entorno. Consulta los [modos de consulta](#modos-de-consulta) para elegir el destino. El resto de esta **plantilla propuesta** aún no activa autenticación, caducidad configurable ni preferencias de idioma. El programa no carga archivos `.env` automáticamente.
+
+```dotenv
+BOOK_MODE=mock
+BOOK_HTTPS_HOST=
+BOOK_ONION_HOST=
+BOOK_AUTH_MODE=guest
+BOOK_ACCOUNT_EMAIL=
+BOOK_ACCOUNT_PASSWORD=
+BOOK_SESSION_TTL=600
+BOOK_LANGUAGE=es
+```
+
+Cuando el proveedor permita el acceso automatizado, se priorizará `guest`. La alternativa `dedicated` usará una cuenta exclusiva y recuperable de cada instalación. Si el correo se consulta por Tor, comprueba que reciba mensajes de verificación y recuperación del proveedor.
+
+### Privacidad y seguridad
+
+- Mantén las credenciales fuera del repositorio, el chat, los argumentos de comandos y los registros. Deja los campos de cuenta vacíos mientras uses la demo.
+- Para el futuro servicio remoto, configura correo y contraseña como **Sensitive** en las variables de entorno de tu proyecto Vercel. Limita su alcance al entorno necesario. El código en ejecución puede leerlas. Revisa los cambios antes de desplegarlos con secretos reales.
+- El diseño excluye una base central de usuarios, telemetría predeterminada y almacenamiento permanente de búsquedas. Revisa también los registros de tu agente y alojamiento.
+- Cada instalación deberá aislar sus sesiones, eliminar cookies al finalizar y detenerse ante cuotas, CAPTCHA o bloqueos. No compartas cuentas entre instalaciones ni las alternes para eludir límites.
+- La entrega remota deberá verificar el archivo y la identidad del destinatario antes de permitir una descarga de un solo uso durante diez minutos. Tor no garantiza anonimato al iniciar sesión.
+
+### Compatibilidad prevista
+
+| Cliente | Integración | Estado |
+|---|---|---|
+| Codex | Skill local con `SKILL.md` | Disponible |
+| Claude Code | Skill local | Pendiente de probar |
+| ChatGPT y Cursor | Servidor MCP con búsqueda, ficha y descarga autorizada | Pendiente de implementar y validar por cliente |
+| OpenClaw | Skill o adaptador | Pendiente de validar |
+| Servidor propio | Contenedor Docker | Pendiente |
+| iPhone | Agente conectado al servicio privado | Pendiente de prueba completa |
+
+## Hoja de ruta
+
+**v0.2.0** es una propuesta de distribución. Las prioridades son automatizar la instalación, validar la configuración segura, preparar Docker y documentar pruebas reproducibles. El despliegue remoto dependerá de validar la autenticación, el aislamiento y los costes. Las versiones publicadas deberán identificar el commit y los cambios para que cada operador pueda revisarlos antes de actualizar.
+
+Estructura prevista, sujeta a cambios. Los comandos de instalación actuales siguen usando los archivos Python de la raíz.
+
+```text
+the-book-agent/
+├── SKILL.md
+├── README.md
+├── SECURITY.md
+├── LICENSE
+├── .env.example
+├── Dockerfile
+├── api/
+├── core/
+├── providers/
+├── security/
+├── tests/
+├── docs/
+│   ├── installation.md
+│   ├── configuration.md
+│   └── privacy.md
+└── .github/
+    └── workflows/
+```
+
+## Licencia
+
+El repositorio aún no incluye una licencia de software. Su visibilidad pública por sí sola no concede permiso general para redistribuir el código. Se evalúan dos opciones.
+
+- **AGPL-3.0** exige que quienes modifiquen el programa y permitan interactuar con él por red ofrezcan a esos usuarios el código fuente correspondiente de la versión modificada.
+- **MIT** permite reutilizar, modificar y distribuir el software conservando los avisos de copyright y licencia.
+
+La elección queda pendiente. La licencia del software es independiente de los derechos sobre los libros y de las condiciones de cada proveedor.
