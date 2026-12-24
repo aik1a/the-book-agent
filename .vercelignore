@@ -1,0 +1,7 @@
+.env*
+*.epub
+*.pdf
+__pycache__/
+.git/
+.github/
+test_*.py

@@ -57,9 +57,31 @@ Elige **2** para guardar `muestra-2.epub` en el directorio actual. La demo evita
 
 ## Límites del ensayo
 
-Las identidades y los métodos HTTP son simulados. No hay servidor ni autenticación real. El llamador debe derivar la identidad de una sesión verificada antes de usar este modelo fuera de las pruebas. El estado solo vive en un proceso. No usar para archivos externos ni solicitudes personales.
+Las identidades y los métodos HTTP son simulados. La demo interactiva no usa servidor ni autenticación real. El llamador debe derivar la identidad de una sesión verificada antes de usar este modelo fuera de las pruebas. El estado solo vive en un proceso. No usar para archivos externos ni solicitudes personales.
 
 La aceptación móvil requiere una entrega autenticada desde el chat, guardar la segunda edición en Archivos y abrirla en modo avión una vez vencido el enlace. Las pruebas locales de estructura ZIP y XML no certifican compatibilidad con un lector ni completan esa aceptación.
+
+## Función de prueba para Vercel
+
+La función Python de [api/books.py](api/books.py) expone un ensayo HTTP independiente de la configuración de red de la CLI. Solo usa muestras públicas. No requiere ni lee credenciales de catálogo. No configures secretos para esta prueba.
+
+Un servidor local de desarrollo se puede iniciar desde la raíz con Python 3.12.
+
+```sh
+python3 -c 'from http.server import HTTPServer; from api.books import handler; HTTPServer(("127.0.0.1", 8080), handler).serve_forever()'
+```
+
+En otra terminal, usa un directorio vacío para guardar la muestra.
+
+```sh
+url=http://127.0.0.1:8080/api/books
+curl -fsS "$url"
+curl -fsS "$url" --json '{"operation":"search","query":"Luz Bruma"}'
+curl -fsS "$url" --json '{"operation":"show","id":"2023"}'
+curl -fsS "$url" --json '{"operation":"export","id":"2023"}' -o muestra.epub
+```
+
+La API acepta hasta 2048 bytes de JSON. Cada petición crea un estado nuevo. Las muestras se pueden volver a generar por ID. No hay autenticación ni garantía de uso único entre llamadas HTTP. Antes de habilitar contenido privado hacen falta identidad verificada, almacenamiento de entregas con consumo atómico y límites de solicitudes. El ensayo local no valida el runtime remoto.
 
 ## Modos de consulta
 
