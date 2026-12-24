@@ -1,3 +1,5 @@
+import os
+from unittest.mock import patch
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +9,7 @@ import unittest
 from zipfile import ZipFile
 
 
+@patch.dict(os.environ, BOOK_MODE="mock")
 class Skill(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

@@ -50,3 +50,36 @@ Elige **2** para guardar `muestra-2.epub` en el directorio actual. La demo evita
 Las identidades y los métodos HTTP son simulados. No hay servidor ni autenticación real. El llamador debe derivar la identidad de una sesión verificada antes de usar este modelo fuera de las pruebas. El estado solo vive en un proceso. No usar para archivos externos ni solicitudes personales.
 
 La aceptación móvil requiere una entrega autenticada desde el chat, guardar la segunda edición en Archivos y abrirla en modo avión una vez vencido el enlace. Las pruebas locales de estructura ZIP y XML no certifican compatibilidad con un lector ni completan esa aceptación.
+
+## Modos de consulta
+
+El operador elige `BOOK_MODE` en el entorno del proceso antes de iniciar el agente.
+El ejemplo de exportación anterior corresponde a `mock`.
+
+| Modo | Destino | Operaciones |
+|---|---|---|
+| `mock` (predeterminado) | Muestras locales, sin red | search, show, export |
+| `tor` | `BOOK_ONION_HOST` con nombre v3 completo, sin esquema ni ruta | search, show |
+| `direct` | `BOOK_HTTPS_HOST` con dominio HTTPS público, sin esquema ni ruta | search, show |
+
+Para red y pruebas de integración usa curl 8.4+ con SOCKS5. Verifica por un canal independiente la titularidad del destino y el permiso de consulta antes de configurarlo. El checksum v3 detecta errores de escritura, no identifica al editor. No se incluye un proveedor preconfigurado.
+
+Ejemplo con la variable BOOK_ONION_HOST ya configurada y un servicio Tor de confianza escuchando en 127.0.0.1:9050 en el mismo entorno de ejecución
+
+```sh
+export BOOK_MODE=tor
+python3 book.py search -- "Luz Bruma"
+python3 book.py show a
+```
+
+Tor recibe el nombre mediante SOCKS5 y accede al puerto 80 del servicio onion. La conexión onion protege el transporte. El programa no instala Tor ni puede certificar que el proxy local sea Tor. Para aislamiento efectivo, restringe la salida del proceso al proxy mediante infraestructura externa. Direct usa HTTPS con IPv4 pública fijada y expone la IP de salida al proveedor.
+
+### Contrato de catálogo
+
+Cada operación solicita únicamente `/catalog.json` (HTTP 200, UTF-8, máximo 64 KiB). Se filtran hasta cinco resultados localmente. La consulta puede quedar visible en los argumentos del proceso local. Ejemplo de respuesta
+
+```json
+[{"id":"a","title":"Bosque","author":"Luz","edition":"Sur","year":2023,"language":"es","format":"EPUB","bytes":100}]
+```
+
+Sin redirecciones, cookies, autenticación, reintentos ni cambio automático de ruta. Solo se admite este esquema de metadatos. No se procesan páginas HTML ni se descargan libros externos. La prueba de integración usa curl y un servidor SOCKS simulado de bucle local, sin contactar la red Tor.

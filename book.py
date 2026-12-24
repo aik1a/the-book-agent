@@ -1,10 +1,14 @@
-"""Non-interactive interface for the synthetic catalogue."""
+"""Non-interactive interface for local samples and approved metadata."""
 import argparse
 import json
+import os
+import subprocess
+
 from pathlib import Path
 
 from agent import Agent
 from sample import TITLE
+from transport import lookup
 
 
 def main():
@@ -16,6 +20,16 @@ def main():
     export.add_argument("id")
     export.add_argument("--output-dir", type=Path, default=Path.cwd())
     args = parser.parse_args()
+    mode = os.environ.get("BOOK_MODE", "mock")
+    if mode != "mock":
+        if mode not in ("direct", "tor"):
+            parser.error("BOOK_MODE inválido")
+        if args.command == "export":
+            parser.error("Exportación disponible solo para muestras locales")
+        try:
+            return lookup(mode, args.command, args.query if args.command == "search" else args.id)
+        except (OSError, ValueError, subprocess.SubprocessError, RecursionError):
+            parser.error("Catálogo no disponible o inválido. Sin reintentos.")
     agent = Agent()
     user = "local-demo"
     # Years uniquely identify these three fixtures across CLI invocations.
